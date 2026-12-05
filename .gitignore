@@ -1,0 +1,6 @@
+/build/
+/out/
+/.vs/
+*.user
+msfs-dcdu.ini
+CMakeUserPresets.json
