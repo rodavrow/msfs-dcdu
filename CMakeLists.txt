@@ -34,6 +34,14 @@ add_library(dcdu_core STATIC
 target_include_directories(dcdu_core PUBLIC src)
 target_link_libraries(dcdu_core PUBLIC nlohmann_json::nlohmann_json PRIVATE turbojpeg)
 
+# --- I/O shell: Windows networking, logging -----------------------------------------
+add_library(dcdu_io STATIC
+    src/io/log.cpp
+    src/io/winsock.cpp
+    src/io/esp_link.cpp
+)
+target_link_libraries(dcdu_io PUBLIC dcdu_core ws2_32)
+
 # --- Tests --------------------------------------------------------------------------------
 if(MSFS_DCDU_BUILD_TESTS)
     enable_testing()
@@ -44,8 +52,11 @@ if(MSFS_DCDU_BUILD_TESTS)
         tests/test_glassout_protocol.cpp
         tests/test_image.cpp
         tests/test_send_policy.cpp
+        tests/test_esp_link.cpp
+        tests/fake_esp.cpp
     )
-    target_link_libraries(dcdu_tests PRIVATE dcdu_core doctest)
+    target_link_libraries(dcdu_tests PRIVATE dcdu_core dcdu_io doctest)
+    target_include_directories(dcdu_tests PRIVATE tests)
     target_compile_definitions(dcdu_tests PRIVATE MSFS_DCDU_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
     add_test(NAME dcdu_tests COMMAND dcdu_tests)
 endif()
