@@ -127,3 +127,11 @@ TEST_CASE("frame565_to_rgb_expands_channels") {
     CHECK(img.px[0] == 255);
     CHECK(img.px[1] == 255);
 }
+
+TEST_CASE("test_regression_review_oversized_jpeg_is_refused_not_allocated") {
+    // Panels are far below this; a corrupt or hostile header must not trigger a huge allocation.
+    const Rgb888 wide = solid(jpeg::kMaxDimension + 8, 8, 0, 0, 0);
+    const auto bytes = jpeg::encode(wide, 50);
+    REQUIRE_FALSE(bytes.empty());
+    CHECK_FALSE(jpeg::decode(bytes).has_value());
+}

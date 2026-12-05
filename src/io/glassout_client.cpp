@@ -17,6 +17,8 @@ constexpr int kBackoffStartMs = 100;
 constexpr int kBackoffMaxMs = 5000;
 // The engine sends a heartbeat about every 10 s; 30 s of silence means it is gone.
 constexpr int kReceiveTimeoutMs = 30000;
+constexpr DWORD kUpgradeTimeoutMs = 3000;
+constexpr size_t kMaxMessageBytes = 16 * 1024 * 1024;  // far above any panel frame
 
 std::wstring widen(const std::string& s) {
     if (s.empty()) return {};
@@ -126,7 +128,12 @@ bool GlassOutClient::connect_once() {
     if (!connect) return false;
     HINTERNET request = WinHttpOpenRequest(connect, L"GET", path_.c_str(), nullptr,
                                            WINHTTP_NO_REFERER, WINHTTP_DEFAULT_ACCEPT_TYPES, 0);
+    // Bound the wait for the upgrade response so stop() is never stuck behind a hung engine
+    // for the full 30 s receive timeout.
+    DWORD response_timeout = kUpgradeTimeoutMs;
     bool ok = request && WinHttpSetOption(request, WINHTTP_OPTION_UPGRADE_TO_WEB_SOCKET, nullptr, 0) &&
+              WinHttpSetOption(request, WINHTTP_OPTION_RECEIVE_RESPONSE_TIMEOUT, &response_timeout,
+                               sizeof response_timeout) &&
               WinHttpSendRequest(request, WINHTTP_NO_ADDITIONAL_HEADERS, 0, WINHTTP_NO_REQUEST_DATA,
                                  0, 0, 0) &&
               WinHttpReceiveResponse(request, nullptr);
@@ -169,6 +176,10 @@ void GlassOutClient::receive_loop() {
         }
         if (type == WINHTTP_WEB_SOCKET_CLOSE_BUFFER_TYPE) {
             log::info("GlassOut: engine closed the connection");
+            return;
+        }
+        if (msg.size() + read > kMaxMessageBytes) {
+            log::warn("GlassOut: message larger than %zu MB, reconnecting", kMaxMessageBytes >> 20);
             return;
         }
         msg.insert(msg.end(), chunk.begin(), chunk.begin() + read);

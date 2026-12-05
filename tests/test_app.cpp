@@ -135,6 +135,16 @@ TEST_CASE("panel_is_subscribed_only_once_gpu_matched") {
     REQUIRE(h.glassout.wait_for_text("subscribe.panel"));
 }
 
+TEST_CASE("test_regression_review_panel_that_disappears_and_returns_is_resubscribed") {
+    Harness h;
+    REQUIRE(h.glassout.wait_for_text("subscribe.panel"));
+    h.glassout.send_text(R"({"type":"panels","panels":[]})");
+    const size_t before = h.glassout.texts().size();
+    h.glassout.send_text(
+        R"({"type":"panels","panels":[{"id":"DCDU_1","name":"Fenix DCDU","width":400,"height":300,"gpuMatched":true}]})");
+    CHECK(h.glassout.wait_for_text("subscribe.panel", before));
+}
+
 TEST_CASE("display_is_released_when_frames_stop") {
     Harness h(/*gpu_matched=*/true, /*idle_release_s=*/1);
     REQUIRE(h.glassout.wait_for_text("subscribe.panel"));

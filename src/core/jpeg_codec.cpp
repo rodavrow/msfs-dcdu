@@ -22,7 +22,7 @@ std::optional<Rgb888> decode(std::span<const uint8_t> data) {
     if (tj3DecompressHeader(h.get(), data.data(), data.size()) != 0) return std::nullopt;
     const int w = tj3Get(h.get(), TJPARAM_JPEGWIDTH);
     const int ht = tj3Get(h.get(), TJPARAM_JPEGHEIGHT);
-    if (w <= 0 || ht <= 0) return std::nullopt;
+    if (w <= 0 || ht <= 0 || w > kMaxDimension || ht > kMaxDimension) return std::nullopt;
     Rgb888 img{w, ht, std::vector<uint8_t>(static_cast<size_t>(w) * ht * 3)};
     // tj3Decompress8 returns -1 on fatal errors; warnings (e.g. a truncated stream it could
     // partly recover) are treated as failures too, so a broken frame is never shown.

@@ -102,7 +102,8 @@ Docs: https://glassout.flyingart.dev/library/developers/ — `architecture`, `sd
 - Panel: `{id, name, width, height, gpuMatched}`. EngineState fields as listed below.
 - Client→server: `{"type":"subscribe.panel","panelId":…,"targetFps":10,"debug":false}`,
   `{"type":"unsubscribe.panel","panelId":…}`, `{"type":"set.candidatePick","panelId":…,"pick":n}`.
-- `GET /status` (JSON, same panels/state) is used once at startup for a readable diagnostic.
+- `GET /status` startup diagnostic: not implemented in v1 (the WebSocket `welcome` already
+  carries the same state and panel list, which the bridge logs).
 - No live engine is available during development, so unit/integration fixtures are
   hand-built JSON plus JPEGs encoded from a synthetic DCDU-like test image; a capture of real
   frames from the user's sim is added later as an extra golden fixture.

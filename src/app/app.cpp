@@ -47,6 +47,7 @@ struct App::Impl {
     std::string subscribed_id;
     std::string last_panel_list;
     SelectStatus last_select = SelectStatus::NotFound;
+    bool not_found_warned = false;
     std::optional<glassout::EngineState> last_state;
     std::set<std::string> warned;  // one-time warnings already shown
     std::atomic<int64_t> last_frame_ms{-1};
@@ -77,6 +78,7 @@ struct App::Impl {
         subscribed_id.clear();
         last_panel_list.clear();
         last_select = SelectStatus::NotFound;
+        not_found_warned = false;
         if (up) {
             log::info("GlassOut: connected to %s:%u", cfg.glassout_host.c_str(), cfg.glassout_port);
         } else {
@@ -134,10 +136,17 @@ struct App::Impl {
         }
 
         const Selection sel = select_panel(panels, cfg.panel);
+        if (sel.status != SelectStatus::Selected && !subscribed_id.empty()) {
+            // The panel went away (e.g. aircraft or flight reload). Forget the subscription so
+            // it is renewed when the panel comes back, even under the same id.
+            log::info("panel %s is no longer available", subscribed_id.c_str());
+            subscribed_id.clear();
+        }
         if (sel.status == SelectStatus::NotFound) {
-            if (last_select != SelectStatus::NotFound || subscribed_id.empty())
+            if (!not_found_warned)
                 log::warn("panel '%s' not found among GlassOut panels; set [glassout] panel to "
                           "one of the ids or names listed above", cfg.panel.c_str());
+            not_found_warned = true;
         } else if (sel.status == SelectStatus::NotMatchedYet) {
             if (last_select != SelectStatus::NotMatchedYet)
                 log::info("panel %s found, waiting for it to be rendered", sel.panel->id.c_str());
@@ -152,6 +161,7 @@ struct App::Impl {
                     glassout->send_text(glassout::make_candidate_pick(subscribed_id, cfg.candidate_pick));
             }
         }
+        if (sel.status != SelectStatus::NotFound) not_found_warned = false;
         last_select = sel.status;
     }
 
@@ -163,6 +173,14 @@ struct App::Impl {
     }
 
     void on_frame(const glassout::Frame& f) {
+        try {
+            process_frame(f);
+        } catch (const std::exception& e) {  // e.g. bad_alloc: drop the frame, keep running
+            log::warn("GlassOut: dropped frame %u: %s", f.frame_number, e.what());
+        }
+    }
+
+    void process_frame(const glassout::Frame& f) {
         {
             std::lock_guard lock(mu);
             if (f.panel_id != subscribed_id) return;
@@ -215,8 +233,10 @@ struct App::Impl {
                     bytes = enc.size();
                 } else {
                     std::lock_guard lock(mu);
-                    warn_once("jpegsize", "JPEG frame too large for the display (max 64 KiB); "
-                                          "sending raw frames instead when that happens");
+                    warn_once("jpegsize", enc.empty()
+                                              ? "JPEG encoding failed; sending raw frames instead"
+                                              : "JPEG frame too large for the display (max 64 KiB); "
+                                                "sending raw frames instead when that happens");
                 }
             }
             if (!bytes) {

@@ -17,10 +17,14 @@
 namespace {
 
 std::atomic<bool> g_stop{false};
+HANDLE g_stopped = CreateEventW(nullptr, TRUE, FALSE, nullptr);  // set after a clean stop
 
 BOOL WINAPI on_console_event(DWORD event) {
     if (event == CTRL_C_EVENT || event == CTRL_BREAK_EVENT || event == CTRL_CLOSE_EVENT) {
         g_stop = true;
+        // Closing the console window kills the process as soon as this handler returns,
+        // so give the main loop a moment to close its connections first.
+        if (event == CTRL_CLOSE_EVENT) WaitForSingleObject(g_stopped, 4000);
         return TRUE;
     }
     return FALSE;
@@ -40,7 +44,7 @@ std::filesystem::path default_config_path() {
 
 }  // namespace
 
-int wmain(int argc, wchar_t** argv) {
+static int run_bridge(int argc, wchar_t** argv) {
     const std::filesystem::path path = argc > 1 ? std::filesystem::path(argv[1]) : default_config_path();
     std::ifstream file(path);
     if (!file) {
@@ -77,5 +81,16 @@ int wmain(int argc, wchar_t** argv) {
     dcdu::App app(cfg, dcdu::make_sim_link(steady_ms), steady_ms);
     const int code = app.run(g_stop);
     dcdu::log::info("stopped");
+    SetEvent(g_stopped);
     return code;
+}
+
+int wmain(int argc, wchar_t** argv) {
+    try {
+        return run_bridge(argc, argv);
+    } catch (const std::exception& e) {
+        std::fprintf(stderr, "msfs-dcdu: fatal error: %s\n", e.what());
+        SetEvent(g_stopped);
+        return 1;
+    }
 }
