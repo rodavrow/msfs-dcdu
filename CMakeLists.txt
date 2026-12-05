@@ -26,9 +26,11 @@ add_library(dcdu_core STATIC
     src/core/config.cpp
     src/core/glassout_protocol.cpp
     src/core/panel_select.cpp
+    src/core/image.cpp
+    src/core/jpeg_codec.cpp
 )
 target_include_directories(dcdu_core PUBLIC src)
-target_link_libraries(dcdu_core PUBLIC nlohmann_json::nlohmann_json)
+target_link_libraries(dcdu_core PUBLIC nlohmann_json::nlohmann_json PRIVATE turbojpeg)
 
 # --- Tests --------------------------------------------------------------------------------
 if(MSFS_DCDU_BUILD_TESTS)
@@ -38,6 +40,7 @@ if(MSFS_DCDU_BUILD_TESTS)
         tests/test_wire.cpp
         tests/test_config.cpp
         tests/test_glassout_protocol.cpp
+        tests/test_image.cpp
     )
     target_link_libraries(dcdu_tests PRIVATE dcdu_core doctest)
     target_compile_definitions(dcdu_tests PRIVATE MSFS_DCDU_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
