@@ -56,7 +56,7 @@ std::optional<Crop> to_crop(const std::string& s) {
             trim(std::string_view(s).substr(start, comma == std::string::npos ? std::string::npos
                                                                                : comma - start));
         const auto v = to_int(piece);
-        if (!v) return std::nullopt;
+        if (!v || *v < 0 || *v > 65535) return std::nullopt;  // panel textures are < 64k px
         parts.push_back(static_cast<int>(*v));
         if (comma == std::string::npos) break;
         start = comma + 1;
@@ -100,8 +100,15 @@ private:
 
     void handle_line(std::string_view raw, int line) {
         std::string s(raw);
-        const size_t comment = s.find_first_of(";#");
-        if (comment != std::string::npos) s.erase(comment);
+        // A comment starts at ; or # at the start of a line or after whitespace, so values
+        // such as an app key may contain those characters.
+        for (size_t i = 0; i < s.size(); ++i) {
+            if ((s[i] == ';' || s[i] == '#') &&
+                (i == 0 || std::isspace(static_cast<unsigned char>(s[i - 1])))) {
+                s.erase(i);
+                break;
+            }
+        }
         s = trim(s);
         if (s.empty()) return;
         if (s.front() == '[') {

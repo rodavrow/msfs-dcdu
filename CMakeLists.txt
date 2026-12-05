@@ -87,6 +87,7 @@ if(MSFS_DCDU_BUILD_TESTS)
         tests/fake_glassout.cpp
         tests/test_button_dispatch.cpp
         tests/test_app.cpp
+        tests/test_regression_review.cpp
     )
     target_link_libraries(dcdu_tests PRIVATE dcdu_app dcdu_io dcdu_core doctest bcrypt)
     target_include_directories(dcdu_tests PRIVATE tests)

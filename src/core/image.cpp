@@ -48,7 +48,8 @@ uint16_t to_rgb565(uint8_t r, uint8_t g, uint8_t b) {
 }
 
 std::optional<std::string> validate_crop(const Crop& c, int src_w, int src_h) {
-    if (c.x < 0 || c.y < 0 || c.w <= 0 || c.h <= 0 || c.x + c.w > src_w || c.y + c.h > src_h)
+    if (c.x < 0 || c.y < 0 || c.w <= 0 || c.h <= 0 ||
+        static_cast<int64_t>(c.x) + c.w > src_w || static_cast<int64_t>(c.y) + c.h > src_h)
         return "crop " + std::to_string(c.x) + "," + std::to_string(c.y) + "," +
                std::to_string(c.w) + "," + std::to_string(c.h) + " does not fit inside the " +
                std::to_string(src_w) + "x" + std::to_string(src_h) + " panel";

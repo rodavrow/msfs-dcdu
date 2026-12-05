@@ -48,6 +48,7 @@ private:
     uint32_t seq_ = 0;
     int64_t next_attempt_ms_ = 0;
     int64_t backoff_ms_ = 0;
+    int64_t connected_at_ms_ = 0;
     std::vector<uint8_t> rx_;
 
     bool send_all(const uint8_t* data, size_t len);

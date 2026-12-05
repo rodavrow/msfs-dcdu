@@ -14,6 +14,7 @@ namespace {
 
 constexpr int64_t kBackoffStartMs = 1000;
 constexpr int64_t kBackoffMaxMs = 30000;
+constexpr int64_t kStableLinkMs = 10000;  // a link this old counts as healthy
 constexpr int kConnectTimeoutMs = 2000;
 constexpr DWORD kSendTimeoutMs = 3000;  // a 307 KB frame needs well under this on Wi-Fi
 
@@ -88,8 +89,7 @@ bool EspLink::try_connect() {
         return false;
     }
     sock_ = s;
-    backoff_ms_ = 0;
-    next_attempt_ms_ = 0;
+    connected_at_ms_ = clock_();
     rx_.clear();
     return true;
 }
@@ -99,6 +99,11 @@ void EspLink::disconnect() {
     closesocket(static_cast<SOCKET>(sock_));
     sock_ = kInvalid;
     rx_.clear();
+    // Wait before redialling. A link that died soon after connecting (e.g. the display is
+    // busy with another client and drops us) keeps growing the backoff instead of
+    // reconnecting in a tight loop; a link that lived a while starts again at 1 s.
+    if (clock_() - connected_at_ms_ >= kStableLinkMs) backoff_ms_ = 0;
+    schedule_retry();
 }
 
 bool EspLink::send_all(const uint8_t* data, size_t len) {
@@ -164,7 +169,7 @@ std::vector<ButtonEvent> EspLink::poll_buttons(int wait_ms) {
             disconnect();
             return events;
         }
-        if (h.type == wire::Type::Button) {
+        if (h.type == wire::Type::Button && h.width <= 0xFF) {
             events.push_back({static_cast<uint8_t>(h.width), h.height != 0});
         } else {
             log::verbose("display: ignoring message type 0x%02x", static_cast<unsigned>(h.type));
