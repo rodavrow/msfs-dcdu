@@ -1,0 +1,40 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build & publish (Windows)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure
+        run: cmake -S . -B build -A x64
+
+      - name: Build
+        run: cmake --build build --config Release --parallel
+
+      - name: Test
+        run: ctest --test-dir build -C Release --output-on-failure
+
+      - name: Package
+        shell: pwsh
+        run: |
+          cmake --install build --config Release --prefix dist/msfs-dcdu
+          Compress-Archive -Path dist/msfs-dcdu/* -DestinationPath "dist/msfs-dcdu-${{ github.ref_name }}-win64.zip"
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          gh release create "${{ github.ref_name }}" "dist/msfs-dcdu-${{ github.ref_name }}-win64.zip" `
+            --title "msfs-dcdu ${{ github.ref_name }}" `
+            --notes "Built without the MSFS SDK: shows the DCDU, button presses are only logged. Build locally with the MSFS 2024 SDK for working buttons (see README)."

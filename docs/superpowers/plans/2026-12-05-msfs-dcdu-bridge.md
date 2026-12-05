@@ -314,3 +314,16 @@ contain the null backend — document building with the SDK locally), `CHANGELOG
   buttons), config reference, finding the panel id from the log, button mapping table with
   source, wire contract pointer to plugin-xte-dcdu, build & test commands.
 - [ ] Create public GitHub repo `msfs-dcdu`, push, confirm CI green.
+
+---
+
+## Deviations made during implementation
+
+- C++20 (for `std::span`), not C++17.
+- `jpeg_codec` and the button dispatch live in `dcdu_core` (no OS calls); `dispatch_button`
+  returns a `DispatchResult` and the app logs it, so core does not depend on logging.
+- `EspLink::send_image(type, w, h, payload)` replaces `send_frame(...)`;
+  `poll_buttons(int wait_ms = 0)` can wait, which keeps the tests free of sleeps.
+- `ButtonEvent` is declared in `core/sim_link.hpp`.
+- SimConnect is linked dynamically (`SimConnect.dll` copied next to the exe).
+- JPEG frames larger than the firmware's 64 KiB buffer fall back to raw.
