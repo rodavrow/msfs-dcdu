@@ -1,0 +1,111 @@
+; msfs-dcdu.ini - copy this file to msfs-dcdu.ini next to msfs-dcdu.exe and edit it.
+; Lines starting with ';' or '#' are comments; ';' also starts an inline comment.
+; Section and key names are case-insensitive.
+
+[glassout]
+; Where the GlassOut engine runs (the sim PC). Default port is 8787.
+host = 127.0.0.1
+port = 8787
+; GlassOut calls this "analytics and future billing"; any value works today.
+app_key = demo
+; viewer  = do not keep the GlassOut engine alive (the GlassOut app owns it). Recommended.
+; process = keep the engine running while the bridge is connected.
+connection_type = viewer
+; The DCDU panel: an exact panel id, or part of its name (case-insensitive).
+; The bridge logs every panel GlassOut offers - copy the right id or name from the log.
+panel = DCDU
+; Only if GlassOut reports several texture candidates for the panel (0 = newest).
+candidate_pick = 0
+; Frames per second requested from GlassOut (10-120). The DCDU rarely changes.
+target_fps = 10
+
+[esp]
+; The JC3248W535C display: IP address or host name. Its TCP port is 4711.
+host = 192.168.20.78
+port = 4711
+
+[image]
+; raw  = lossless RGB565 (307 KB per full frame). Sharpest text. Default.
+; jpeg = JPEG at jpeg_quality (smaller, the ESP decodes it).
+encoding = raw
+jpeg_quality = 85
+; Optional source crop in GlassOut panel pixels: x, y, width, height. Empty = whole panel.
+crop =
+; A pixel counts as changed when any colour channel differs by more than this (0-255).
+; Absorbs JPEG noise from GlassOut so unchanged screens are not resent.
+diff_tolerance = 24
+; Never send frames closer together than this.
+min_send_interval_ms = 250
+; Resend the whole frame at least this often even if nothing changed.
+full_refresh_s = 30
+; Let go of the display after this long without GlassOut frames, so the X-Plane
+; plugin can use it when MSFS is not running.
+esp_idle_release_s = 30
+
+[log]
+; quiet | normal | verbose
+level = normal
+; Optional log file (appended). Empty = console only.
+file =
+
+; ---------------------------------------------------------------------------------
+; Buttons 0-7 = header P2 pins IO5, IO6, IO7, IO15, IO16, IO46, IO9, IO14.
+; Each button writes a Fenix A320 L:var: value_press on press and, if send_release
+; is true, value_release on release.
+; L:var names from the YourControls Fenix A320 profile, "DCDU1" section:
+; https://github.com/D1ngtalk/Yourcontrols-config-for-Fenixsim-A320
+; Captain side DCDU1. For the F/O DCDU use the S_DCDU2_* names.
+; The direction of PGUP/PGDN and MSGUP/MSGDWN still has to be checked in the sim.
+; ---------------------------------------------------------------------------------
+
+[button.0]
+; X-Plane equivalent: PageMinus
+lvar = S_DCDU1_PGUP
+value_press = 1
+value_release = 0
+send_release = true
+
+[button.1]
+; X-Plane equivalent: PagePlus
+lvar = S_DCDU1_PGDN
+value_press = 1
+value_release = 0
+send_release = true
+
+[button.2]
+lvar = S_DCDU1_LSK1R
+value_press = 1
+value_release = 0
+send_release = true
+
+[button.3]
+lvar = S_DCDU1_LSK2R
+value_press = 1
+value_release = 0
+send_release = true
+
+[button.4]
+lvar = S_DCDU1_LSK2L
+value_press = 1
+value_release = 0
+send_release = true
+
+[button.5]
+lvar = S_DCDU1_LSK1L
+value_press = 1
+value_release = 0
+send_release = true
+
+[button.6]
+; X-Plane equivalent: MessagePlus
+lvar = S_DCDU1_MSGDWN
+value_press = 1
+value_release = 0
+send_release = true
+
+[button.7]
+; X-Plane equivalent: MessageMinus
+lvar = S_DCDU1_MSGUP
+value_press = 1
+value_release = 0
+send_release = true
