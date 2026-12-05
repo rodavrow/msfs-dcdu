@@ -98,15 +98,22 @@ void GlassOutClient::close_ws() {
 
 void GlassOutClient::run() {
     int backoff = kBackoffStartMs;
+    bool failure_reported = false;
     while (!stop_) {
         if (connect_once()) {
             backoff = kBackoffStartMs;
+            failure_reported = false;
             if (events_.on_connection) events_.on_connection(true);
             receive_loop();
             close_ws();
             if (events_.on_connection) events_.on_connection(false);
             if (stop_) break;
         } else {
+            if (!failure_reported && !stop_) {
+                log::info("GlassOut: engine not reachable on port %u (is GlassOut running?), "
+                          "retrying", port_);
+                failure_reported = true;
+            }
             backoff = std::min(backoff * 2, kBackoffMaxMs);
         }
         std::unique_lock lock(mu_);

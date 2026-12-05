@@ -54,6 +54,23 @@ else()
     target_link_libraries(dcdu_sim PUBLIC dcdu_io)
 endif()
 
+# --- Application -------------------------------------------------------------------------
+add_library(dcdu_app STATIC src/app/app.cpp)
+target_link_libraries(dcdu_app PUBLIC dcdu_io)
+
+add_executable(msfs-dcdu src/app/main.cpp)
+target_link_libraries(msfs-dcdu PRIVATE dcdu_app dcdu_sim)
+if(MSFS_DCDU_HAVE_SIMCONNECT)
+    add_custom_command(TARGET msfs-dcdu POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                "${MSFS_SDK}/SimConnect SDK/lib/SimConnect.dll" "$<TARGET_FILE_DIR:msfs-dcdu>")
+endif()
+install(TARGETS msfs-dcdu RUNTIME DESTINATION .)
+install(FILES msfs-dcdu.ini.example README.md LICENSE DESTINATION .)
+if(MSFS_DCDU_HAVE_SIMCONNECT)
+    install(FILES "${MSFS_SDK}/SimConnect SDK/lib/SimConnect.dll" DESTINATION .)
+endif()
+
 # --- Tests --------------------------------------------------------------------------------
 if(MSFS_DCDU_BUILD_TESTS)
     enable_testing()
@@ -69,8 +86,9 @@ if(MSFS_DCDU_BUILD_TESTS)
         tests/test_glassout_client.cpp
         tests/fake_glassout.cpp
         tests/test_button_dispatch.cpp
+        tests/test_app.cpp
     )
-    target_link_libraries(dcdu_tests PRIVATE dcdu_core dcdu_io doctest bcrypt)
+    target_link_libraries(dcdu_tests PRIVATE dcdu_app dcdu_io dcdu_core doctest bcrypt)
     target_include_directories(dcdu_tests PRIVATE tests)
     target_compile_definitions(dcdu_tests PRIVATE MSFS_DCDU_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
     add_test(NAME dcdu_tests COMMAND dcdu_tests)
