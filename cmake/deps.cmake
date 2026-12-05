@@ -20,7 +20,9 @@ if(MSFS_DCDU_BUILD_TESTS)
         DOWNLOAD_NO_EXTRACT TRUE)
     FetchContent_MakeAvailable(doctest_header)
     add_library(doctest INTERFACE)
-    target_include_directories(doctest INTERFACE "${doctest_header_SOURCE_DIR}")
+    target_include_directories(doctest SYSTEM INTERFACE "${doctest_header_SOURCE_DIR}")
+    # Use real <tuple> etc. instead of forward-declaring std templates (newer MSVC rejects it).
+    target_compile_definitions(doctest INTERFACE DOCTEST_CONFIG_USE_STD_HEADERS)
 endif()
 
 # libjpeg-turbo 3.0.4 (BSD-style/IJG) - JPEG decode/encode via the TurboJPEG API.

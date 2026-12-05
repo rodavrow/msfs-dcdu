@@ -18,7 +18,8 @@ include(cmake/deps.cmake)
 add_compile_definitions(
     MSFS_DCDU_VERSION="${PROJECT_VERSION}"
     NOMINMAX WIN32_LEAN_AND_MEAN _WIN32_WINNT=0x0A00 UNICODE _UNICODE)
-add_compile_options(/W4 /WX /permissive- /utf-8 /Zc:__cplusplus)
+# Third-party headers (included as SYSTEM) are compiled without warnings.
+add_compile_options(/W4 /WX /permissive- /utf-8 /Zc:__cplusplus /external:W0)
 
 # --- Pure core: no OS calls, fully unit-tested -----------------------------------------
 add_library(dcdu_core STATIC
