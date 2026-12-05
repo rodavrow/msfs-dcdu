@@ -31,6 +31,7 @@ add_library(dcdu_core STATIC
     src/core/image.cpp
     src/core/jpeg_codec.cpp
     src/core/send_policy.cpp
+    src/core/sim_link.cpp
 )
 target_include_directories(dcdu_core PUBLIC src)
 target_link_libraries(dcdu_core PUBLIC nlohmann_json::nlohmann_json PRIVATE turbojpeg)
@@ -43,6 +44,15 @@ add_library(dcdu_io STATIC
     src/io/glassout_client.cpp
 )
 target_link_libraries(dcdu_io PUBLIC dcdu_core ws2_32 winhttp)
+
+# Simulator backend, kept out of dcdu_io so tests never need SimConnect.
+if(MSFS_DCDU_HAVE_SIMCONNECT)
+    add_library(dcdu_sim STATIC src/io/sim_link_simconnect.cpp)
+    target_link_libraries(dcdu_sim PUBLIC dcdu_io simconnect)
+else()
+    add_library(dcdu_sim STATIC src/io/sim_link_null.cpp)
+    target_link_libraries(dcdu_sim PUBLIC dcdu_io)
+endif()
 
 # --- Tests --------------------------------------------------------------------------------
 if(MSFS_DCDU_BUILD_TESTS)
@@ -58,6 +68,7 @@ if(MSFS_DCDU_BUILD_TESTS)
         tests/fake_esp.cpp
         tests/test_glassout_client.cpp
         tests/fake_glassout.cpp
+        tests/test_button_dispatch.cpp
     )
     target_link_libraries(dcdu_tests PRIVATE dcdu_core dcdu_io doctest bcrypt)
     target_include_directories(dcdu_tests PRIVATE tests)

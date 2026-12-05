@@ -9,14 +9,10 @@
 #include <vector>
 
 #include "core/send_policy.hpp"
+#include "core/sim_link.hpp"  // ButtonEvent
 #include "core/wire.hpp"
 
 namespace dcdu {
-
-struct ButtonEvent {
-    uint8_t id;
-    bool pressed;
-};
 
 class EspLink {
 public:

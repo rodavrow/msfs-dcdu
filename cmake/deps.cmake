@@ -59,9 +59,11 @@ set(MSFS_SDK "$ENV{MSFS2024_SDK}" CACHE PATH "MSFS 2024 SDK root (optional)")
 set(MSFS_DCDU_HAVE_SIMCONNECT OFF)
 if(MSFS_SDK AND EXISTS "${MSFS_SDK}/SimConnect SDK/include/SimConnect.h")
     set(MSFS_DCDU_HAVE_SIMCONNECT ON)
-    add_library(simconnect STATIC IMPORTED GLOBAL)
+    # Dynamic SimConnect: SimConnect.dll is copied next to msfs-dcdu.exe after the build.
+    add_library(simconnect SHARED IMPORTED GLOBAL)
     set_target_properties(simconnect PROPERTIES
-        IMPORTED_LOCATION "${MSFS_SDK}/SimConnect SDK/lib/static/SimConnect.lib"
+        IMPORTED_IMPLIB "${MSFS_SDK}/SimConnect SDK/lib/SimConnect.lib"
+        IMPORTED_LOCATION "${MSFS_SDK}/SimConnect SDK/lib/SimConnect.dll"
         INTERFACE_INCLUDE_DIRECTORIES "${MSFS_SDK}/SimConnect SDK/include")
     message(STATUS "SimConnect: ${MSFS_SDK}")
 else()
