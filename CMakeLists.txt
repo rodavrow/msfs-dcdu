@@ -17,6 +17,7 @@ include(cmake/deps.cmake)
 
 add_compile_definitions(
     MSFS_DCDU_VERSION="${PROJECT_VERSION}"
+    MSFS_DCDU_VERSION_W=L"${PROJECT_VERSION}"
     NOMINMAX WIN32_LEAN_AND_MEAN _WIN32_WINNT=0x0A00 UNICODE _UNICODE)
 # Third-party headers (included as SYSTEM) are compiled without warnings.
 add_compile_options(/W4 /WX /permissive- /utf-8 /Zc:__cplusplus /external:W0)
@@ -39,8 +40,9 @@ add_library(dcdu_io STATIC
     src/io/log.cpp
     src/io/winsock.cpp
     src/io/esp_link.cpp
+    src/io/glassout_client.cpp
 )
-target_link_libraries(dcdu_io PUBLIC dcdu_core ws2_32)
+target_link_libraries(dcdu_io PUBLIC dcdu_core ws2_32 winhttp)
 
 # --- Tests --------------------------------------------------------------------------------
 if(MSFS_DCDU_BUILD_TESTS)
@@ -54,8 +56,10 @@ if(MSFS_DCDU_BUILD_TESTS)
         tests/test_send_policy.cpp
         tests/test_esp_link.cpp
         tests/fake_esp.cpp
+        tests/test_glassout_client.cpp
+        tests/fake_glassout.cpp
     )
-    target_link_libraries(dcdu_tests PRIVATE dcdu_core dcdu_io doctest)
+    target_link_libraries(dcdu_tests PRIVATE dcdu_core dcdu_io doctest bcrypt)
     target_include_directories(dcdu_tests PRIVATE tests)
     target_compile_definitions(dcdu_tests PRIVATE MSFS_DCDU_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
     add_test(NAME dcdu_tests COMMAND dcdu_tests)
