@@ -24,6 +24,8 @@ add_compile_options(/W4 /WX /permissive- /utf-8 /Zc:__cplusplus)
 add_library(dcdu_core STATIC
     src/core/wire.cpp
     src/core/config.cpp
+    src/core/glassout_protocol.cpp
+    src/core/panel_select.cpp
 )
 target_include_directories(dcdu_core PUBLIC src)
 target_link_libraries(dcdu_core PUBLIC nlohmann_json::nlohmann_json)
@@ -35,6 +37,7 @@ if(MSFS_DCDU_BUILD_TESTS)
         tests/test_main.cpp
         tests/test_wire.cpp
         tests/test_config.cpp
+        tests/test_glassout_protocol.cpp
     )
     target_link_libraries(dcdu_tests PRIVATE dcdu_core doctest)
     target_compile_definitions(dcdu_tests PRIVATE MSFS_DCDU_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
