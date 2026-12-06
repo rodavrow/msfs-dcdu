@@ -94,8 +94,9 @@ Message to_message(const json& j, const std::string& type) {
         return w;
     }
     if (type == "state") {
+        // The engine sends the fields at the top level; also accept them nested under "state".
         const auto it = j.find("state");
-        return StateMsg{parse_state(it != j.end() ? *it : json::object())};
+        return StateMsg{parse_state(it != j.end() && it->is_object() ? *it : j)};
     }
     if (type == "panels") {
         const auto it = j.find("panels");
