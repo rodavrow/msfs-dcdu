@@ -6,6 +6,7 @@
 #include <cstdio>
 #include <ctime>
 #include <mutex>
+#include <string>
 
 namespace dcdu::log {
 namespace {
@@ -15,8 +16,14 @@ LogLevel g_level = LogLevel::Normal;
 FILE* g_file = nullptr;
 
 void write(const char* tag, const char* fmt, va_list args) {
-    char msg[1024];
-    std::vsnprintf(msg, sizeof msg, fmt, args);
+    // Size the buffer to the message: some lines (the GlassOut panel list) run to several KB.
+    va_list probe;
+    va_copy(probe, args);
+    const int len = std::vsnprintf(nullptr, 0, fmt, probe);
+    va_end(probe);
+    if (len < 0) return;  // invalid format: nothing sensible to print
+    std::string msg(static_cast<size_t>(len), '\0');
+    std::vsnprintf(msg.data(), msg.size() + 1, fmt, args);
 
     const auto now = std::chrono::system_clock::now();
     const std::time_t t = std::chrono::system_clock::to_time_t(now);
@@ -29,10 +36,10 @@ void write(const char* tag, const char* fmt, va_list args) {
                   local.tm_sec, static_cast<int>(ms.count()));
 
     std::lock_guard lock(g_mu);
-    std::fprintf(stdout, "%s %s%s\n", stamp, tag, msg);
+    std::fprintf(stdout, "%s %s%s\n", stamp, tag, msg.c_str());
     std::fflush(stdout);
     if (g_file) {
-        std::fprintf(g_file, "%s %s%s\n", stamp, tag, msg);
+        std::fprintf(g_file, "%s %s%s\n", stamp, tag, msg.c_str());
         std::fflush(g_file);
     }
 }
