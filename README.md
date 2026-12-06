@@ -20,9 +20,9 @@ The display runs the firmware from
 [plugin-xte-dcdu](https://github.com/rodavrow/plugin-xte-dcdu) (the same firmware works with
 the X-Plane plugin; only one of the two can use the display at a time).
 
-> **Status:** early. Tested against simulated GlassOut and display endpoints. Still to be
-> confirmed in the real sim: the Fenix DCDU panel name in GlassOut, the button L:vars and
-> the page/message button directions.
+> **Status:** early. The picture and all 8 buttons are tested on a real JC3248W535C over
+> Wi-Fi, with a simulated GlassOut engine. Still to be confirmed in the real sim: the Fenix
+> DCDU panel name in GlassOut, the button L:vars and the page/message button directions.
 
 ## Requirements
 
@@ -53,16 +53,16 @@ All settings are documented in [`msfs-dcdu.ini.example`](msfs-dcdu.ini.example).
 
 ### Buttons
 
-| Button | Pin  | Default Fenix L:var |
-|--------|------|---------------------|
-| 0      | IO5  | `S_DCDU1_PGUP`      |
-| 1      | IO6  | `S_DCDU1_PGDN`      |
-| 2      | IO7  | `S_DCDU1_LSK1R`     |
-| 3      | IO15 | `S_DCDU1_LSK2R`     |
-| 4      | IO16 | `S_DCDU1_LSK2L`     |
-| 5      | IO46 | `S_DCDU1_LSK1L`     |
-| 6      | IO9  | `S_DCDU1_MSGDWN`    |
-| 7      | IO14 | `S_DCDU1_MSGUP`     |
+| Button | Pin  | DCDU key (position)        | Default Fenix L:var |
+|--------|------|----------------------------|---------------------|
+| 7      | IO14 | MSG- (left, 1st from top)  | `S_DCDU1_MSGUP`     |
+| 6      | IO9  | MSG+ (left, 2nd)           | `S_DCDU1_MSGDWN`    |
+| 5      | IO46 | LSK1 (left, 3rd)           | `S_DCDU1_LSK1L`     |
+| 4      | IO16 | LSK2 (left, bottom)        | `S_DCDU1_LSK2L`     |
+| 0      | IO5  | PGE- (right, 1st from top) | `S_DCDU1_PGUP`      |
+| 1      | IO6  | PGE+ (right, 2nd)          | `S_DCDU1_PGDN`      |
+| 2      | IO7  | RSK1 (right, 3rd)          | `S_DCDU1_LSK1R`     |
+| 3      | IO15 | RSK2 (right, bottom)       | `S_DCDU1_LSK2R`     |
 
 L:var names come from the
 [YourControls Fenix A320 profile](https://github.com/D1ngtalk/Yourcontrols-config-for-Fenixsim-A320)

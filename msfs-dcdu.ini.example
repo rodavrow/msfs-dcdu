@@ -59,52 +59,56 @@ file =
 ; ---------------------------------------------------------------------------------
 
 [button.0]
-; X-Plane equivalent: PageMinus
+; PGE- (right side, 1st from top). X-Plane equivalent: PageMinus
 lvar = S_DCDU1_PGUP
 value_press = 1
 value_release = 0
 send_release = true
 
 [button.1]
-; X-Plane equivalent: PagePlus
+; PGE+ (right side, 2nd from top). X-Plane equivalent: PagePlus
 lvar = S_DCDU1_PGDN
 value_press = 1
 value_release = 0
 send_release = true
 
 [button.2]
+; RSK1 (right side, 3rd from top)
 lvar = S_DCDU1_LSK1R
 value_press = 1
 value_release = 0
 send_release = true
 
 [button.3]
+; RSK2 (right side, bottom)
 lvar = S_DCDU1_LSK2R
 value_press = 1
 value_release = 0
 send_release = true
 
 [button.4]
+; LSK2 (left side, bottom)
 lvar = S_DCDU1_LSK2L
 value_press = 1
 value_release = 0
 send_release = true
 
 [button.5]
+; LSK1 (left side, 3rd from top)
 lvar = S_DCDU1_LSK1L
 value_press = 1
 value_release = 0
 send_release = true
 
 [button.6]
-; X-Plane equivalent: MessagePlus
+; MSG+ (left side, 2nd from top). X-Plane equivalent: MessagePlus
 lvar = S_DCDU1_MSGDWN
 value_press = 1
 value_release = 0
 send_release = true
 
 [button.7]
-; X-Plane equivalent: MessageMinus
+; MSG- (left side, 1st from top). X-Plane equivalent: MessageMinus
 lvar = S_DCDU1_MSGUP
 value_press = 1
 value_release = 0
