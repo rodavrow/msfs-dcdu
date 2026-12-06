@@ -20,9 +20,9 @@ The display runs the firmware from
 [plugin-xte-dcdu](https://github.com/rodavrow/plugin-xte-dcdu) (the same firmware works with
 the X-Plane plugin; only one of the two can use the display at a time).
 
-> **Status:** early. The picture and all 8 buttons are tested on a real JC3248W535C over
-> Wi-Fi, with a simulated GlassOut engine. Still to be confirmed in the real sim: the Fenix
-> DCDU panel name in GlassOut, the button L:vars and the page/message button directions.
+> **Status:** early, but working end to end with MSFS 2024, the Fenix A320, GlassOut and a
+> real JC3248W535C over Wi-Fi. Still to be confirmed in the sim: the message and line-select
+> keys (the page keys are confirmed).
 
 ## Requirements
 
@@ -46,6 +46,8 @@ the X-Plane plugin; only one of the two can use the display at a time).
      id=...  name="..."  512x384
    ```
    Put the DCDU's id (or part of its name) into `[glassout] panel` and restart.
+   With the Fenix the panel is `dcdu` (512×680) and holds both DCDUs, captain's on top.
+   For the captain's DCDU only, also set `[image] crop = 1, 0, 508, 343`.
 4. Check each button in the cockpit. If the page or message buttons go the wrong way, swap
    the `lvar` lines of `[button.0]`/`[button.1]` or `[button.6]`/`[button.7]`.
 

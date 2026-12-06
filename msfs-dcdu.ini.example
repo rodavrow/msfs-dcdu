@@ -13,7 +13,7 @@ app_key = demo
 connection_type = viewer
 ; The DCDU panel: an exact panel id, or part of its name (case-insensitive).
 ; The bridge logs every panel GlassOut offers - copy the right id or name from the log.
-panel = DCDU
+panel = dcdu
 ; Only if GlassOut reports several texture candidates for the panel (0 = newest).
 candidate_pick = 0
 ; Frames per second requested from GlassOut (10-120). The DCDU rarely changes.
@@ -30,6 +30,7 @@ port = 4711
 encoding = raw
 jpeg_quality = 85
 ; Optional source crop in GlassOut panel pixels: x, y, width, height. Empty = whole panel.
+; Fenix A320: the 'dcdu' panel holds both DCDUs; captain's only = 1, 0, 508, 343.
 crop =
 ; A pixel counts as changed when any colour channel differs by more than this (0-255).
 ; Absorbs JPEG noise from GlassOut so unchanged screens are not resent.
