@@ -159,3 +159,56 @@ TEST_CASE("select_panel_by_id_name_and_status") {
     CHECK(s.status == SelectStatus::NotFound);
     CHECK(s.panel == nullptr);
 }
+
+// Shape taken from a real GlassOut welcome (trimmed): fragments live in each config's profiles.
+TEST_CASE("welcome_lists_fragments_from_every_profile_and_the_active_profile") {
+    const auto w = as<Welcome>(parse_message(R"({"type":"welcome","activeProfileId":"p2",
+        "panels":[{"id":"dcdu","name":"DCDU","width":512,"height":680,"gpuMatched":true}],
+        "configs":[{"clientId":"c","ownerName":"PC","profiles":[
+          {"id":"p1","name":"FBW A320","fragments":[]},
+          {"id":"p2","name":"Fenix_A320","fragments":[{"id":"frag-1","name":"CPT DCDU",
+            "panelId":"dcdu","x":1,"y":0,"width":508,"height":343}],"templates":[]}]}]})"));
+    CHECK(w.active_profile_id == "p2");
+    REQUIRE(w.fragments.size() == 1);
+    const Fragment& f = w.fragments[0];
+    CHECK(f.name == "CPT DCDU");
+    CHECK(f.panel_id == "dcdu");
+    CHECK(f.profile_id == "p2");
+    CHECK(f.x == 1);
+    CHECK(f.y == 0);
+    CHECK(f.width == 508);
+    CHECK(f.height == 343);
+    CHECK(w.panels.size() == 1);
+}
+
+TEST_CASE("welcome_skips_malformed_fragments_and_keeps_the_rest") {
+    const auto w = as<Welcome>(parse_message(R"({"type":"welcome",
+        "panels":[{"id":"dcdu","name":"DCDU","width":512,"height":680,"gpuMatched":true}],
+        "configs":[{"profiles":[{"id":"p","fragments":[
+          {"name":"Bad","panelId":"dcdu","x":"one","y":0,"width":10,"height":10},
+          "not an object",
+          {"name":"Good","panelId":"dcdu","x":0,"y":0,"width":10,"height":10}]}]},
+          "not a config"]})"));
+    REQUIRE(w.fragments.size() == 1);
+    CHECK(w.fragments[0].name == "Good");
+    CHECK(w.panels.size() == 1);
+}
+
+TEST_CASE("welcome_without_configs_has_no_fragments") {
+    const auto w = as<Welcome>(parse_message(R"({"type":"welcome","panels":[]})"));
+    CHECK(w.fragments.empty());
+    CHECK(w.active_profile_id.empty());
+}
+
+TEST_CASE("find_fragment_matches_the_whole_name_ignoring_case_and_prefers_the_active_profile") {
+    const std::vector<Fragment> fragments{
+        {"f1", "CPT DCDU", "dcdu", "other", 0, 0, 10, 10},
+        {"f2", "CPT DCDU", "dcdu", "active", 1, 0, 508, 343},
+        {"f3", "FO DCDU", "dcdu", "active", 1, 343, 508, 337},
+    };
+    CHECK(find_fragment(fragments, "cpt dcdu", "active") == &fragments[1]);
+    CHECK(find_fragment(fragments, "CPT DCDU", "missing") == &fragments[0]);
+    CHECK(find_fragment(fragments, "DCDU", "active") == nullptr);  // no partial matches
+    CHECK(find_fragment(fragments, "", "active") == nullptr);
+    CHECK(find_fragment({}, "CPT DCDU", "active") == nullptr);
+}

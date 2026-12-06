@@ -52,11 +52,25 @@ struct CandidateRow {
     int pick = 0;
 };
 
+// A rectangle of a panel the user saved in GlassOut under a name (welcome "configs").
+struct Fragment {
+    std::string id;
+    std::string name;
+    std::string panel_id;
+    std::string profile_id;  // the GlassOut profile it belongs to
+    int x = 0;
+    int y = 0;
+    int width = 0;
+    int height = 0;
+};
+
 struct Welcome {
     std::string client_id;
     std::optional<EngineState> state;
     std::vector<Panel> panels;
     std::vector<CandidateRow> candidates;
+    std::vector<Fragment> fragments;  // from every profile; malformed entries are skipped
+    std::string active_profile_id;
 };
 struct StateMsg { EngineState state; };
 struct PanelsMsg { std::vector<Panel> panels; };

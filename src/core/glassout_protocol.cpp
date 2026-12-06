@@ -67,6 +67,35 @@ std::vector<Panel> parse_panels(const json& j) {
     return out;
 }
 
+// configs: [{profiles: [{id, fragments: [{id, name, panelId, x, y, width, height}]}]}].
+// Not in the published protocol, so every level is optional and a malformed fragment is
+// skipped rather than failing the whole welcome.
+std::vector<Fragment> parse_fragments(const json& configs) {
+    std::vector<Fragment> out;
+    if (!configs.is_array()) return out;
+    for (const auto& config : configs) {
+        if (!config.is_object()) continue;
+        const auto profiles = config.find("profiles");
+        if (profiles == config.end() || !profiles->is_array()) continue;
+        for (const auto& profile : *profiles) {
+            if (!profile.is_object()) continue;
+            const auto fragments = profile.find("fragments");
+            if (fragments == profile.end() || !fragments->is_array()) continue;
+            for (const auto& f : *fragments) {
+                if (!f.is_object()) continue;
+                try {
+                    out.push_back({str_or(f, "id"), str_or(f, "name"), str_or(f, "panelId"),
+                                   str_or(profile, "id"), int_or(f, "x"), int_or(f, "y"),
+                                   int_or(f, "width"), int_or(f, "height")});
+                } catch (const json::exception&) {
+                    // wrong field type: skip this fragment only
+                }
+            }
+        }
+    }
+    return out;
+}
+
 // candidateInfo is documented as {rows:[...]}; accept a bare array as well.
 std::vector<CandidateRow> parse_candidates(const json& j) {
     const json* rows = &j;
@@ -91,6 +120,8 @@ Message to_message(const json& j, const std::string& type) {
         if (const auto it = j.find("panels"); it != j.end()) w.panels = parse_panels(*it);
         if (const auto it = j.find("candidateInfo"); it != j.end())
             w.candidates = parse_candidates(*it);
+        if (const auto it = j.find("configs"); it != j.end()) w.fragments = parse_fragments(*it);
+        w.active_profile_id = str_or(j, "activeProfileId");
         return w;
     }
     if (type == "state") {

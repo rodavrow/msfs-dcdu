@@ -2,8 +2,10 @@
 #include "app/app.hpp"
 
 #include <mutex>
+#include <optional>
 #include <set>
 #include <string>
+#include <vector>
 
 #include "core/glassout_protocol.hpp"
 #include "core/image.hpp"
@@ -45,6 +47,10 @@ struct App::Impl {
     // GlassOut-thread state.
     std::mutex mu;
     std::string subscribed_id;
+    std::optional<Crop> active_crop;  // the fragment's rectangle, else the ini crop
+    std::vector<glassout::Fragment> fragments;  // from the welcome; panels messages lack them
+    std::string active_profile_id;
+    std::set<std::string> unknown_types_logged;
     std::string last_panel_list;
     SelectStatus last_select = SelectStatus::NotFound;
     bool not_found_warned = false;
@@ -65,7 +71,8 @@ struct App::Impl {
           sim(std::move(s)),
           clock(clk),
           esp(cfg.esp_host, cfg.esp_port, clk),
-          policy(clk, cfg.min_send_interval_ms, cfg.full_refresh_s, cfg.diff_tolerance) {}
+          policy(clk, cfg.min_send_interval_ms, cfg.full_refresh_s, cfg.diff_tolerance),
+          active_crop(cfg.crop) {}
 
     void warn_once(const std::string& key, const std::string& text) {
         if (warned.insert(key).second) log::warn("%s", text.c_str());
@@ -76,6 +83,9 @@ struct App::Impl {
     void on_connection(bool up) {
         std::lock_guard lock(mu);
         subscribed_id.clear();
+        active_crop = cfg.crop;
+        fragments.clear();
+        active_profile_id.clear();
         last_panel_list.clear();
         last_select = SelectStatus::NotFound;
         not_found_warned = false;
@@ -90,6 +100,7 @@ struct App::Impl {
         std::lock_guard lock(mu);
         if (const auto* w = std::get_if<glassout::Welcome>(&m)) {
             if (w->state) on_state(*w->state);
+            on_fragments(w->fragments, w->active_profile_id);
             on_panels(w->panels);
             on_candidates(w->candidates);
         } else if (const auto* s = std::get_if<glassout::StateMsg>(&m)) {
@@ -99,7 +110,9 @@ struct App::Impl {
         } else if (const auto* c = std::get_if<glassout::CandidateMsg>(&m)) {
             on_candidates(c->rows);
         } else if (const auto* u = std::get_if<glassout::UnknownMsg>(&m)) {
-            log::verbose("GlassOut: ignoring '%s' message", u->type.c_str());
+            // Once per type at normal level: shows what newer engines send (e.g. config edits).
+            if (unknown_types_logged.insert(u->type).second)
+                log::info("GlassOut: ignoring '%s' messages", u->type.c_str());
         }
     }
 
@@ -125,6 +138,20 @@ struct App::Impl {
         for (const auto& w : s.addon_warnings) warn_once("addon:" + w, "GlassOut: " + w);
     }
 
+    void on_fragments(std::vector<glassout::Fragment> list, std::string active_profile) {
+        fragments = std::move(list);
+        active_profile_id = std::move(active_profile);
+        if (fragments.empty()) return;
+        std::string text;
+        for (const auto& f : fragments)
+            text += "  name=\"" + f.name + "\"  panel=" + f.panel_id +
+                    "  x=" + std::to_string(f.x) + " y=" + std::to_string(f.y) + "  " +
+                    std::to_string(f.width) + "x" +
+                    std::to_string(f.height) +
+                    (f.profile_id == active_profile_id ? "  (active profile)" : "") + "\n";
+        log::info("GlassOut fragments (%zu):\n%s", fragments.size(), text.c_str());
+    }
+
     void on_panels(const std::vector<glassout::Panel>& panels) {
         std::string list;
         for (const auto& p : panels)
@@ -135,7 +162,15 @@ struct App::Impl {
             log::info("GlassOut panels (%zu):\n%s", panels.size(), list.empty() ? "  (none)\n" : list.c_str());
         }
 
-        const Selection sel = select_panel(panels, cfg.panel);
+        // A fragment of that name wins: it names both the panel and the rectangle to show.
+        const glassout::Fragment* frag = find_fragment(fragments, cfg.panel, active_profile_id);
+        const std::string_view wanted = frag ? std::string_view(frag->panel_id) : cfg.panel;
+        const Selection sel = select_panel(panels, wanted);
+        if (frag && cfg.crop)
+            warn_once("fragment-crop", "using the crop of GlassOut fragment '" + frag->name +
+                                           "'; the [image] crop setting is ignored");
+        active_crop = cfg.crop;
+        if (frag) active_crop = Crop{frag->x, frag->y, frag->width, frag->height};
         if (sel.status != SelectStatus::Selected && !subscribed_id.empty()) {
             // The panel went away (e.g. aircraft or flight reload). Forget the subscription so
             // it is renewed when the panel comes back, even under the same id.
@@ -143,9 +178,15 @@ struct App::Impl {
             subscribed_id.clear();
         }
         if (sel.status == SelectStatus::NotFound) {
-            if (!not_found_warned)
-                log::warn("panel '%s' not found among GlassOut panels; set [glassout] panel to "
-                          "one of the ids or names listed above", cfg.panel.c_str());
+            if (!not_found_warned) {
+                if (frag)
+                    log::warn("fragment '%s' uses panel '%s', which GlassOut does not offer "
+                              "right now", frag->name.c_str(), frag->panel_id.c_str());
+                else
+                    log::warn("panel '%s' not found among GlassOut panels or fragments; set "
+                              "[glassout] panel to one of the names listed above",
+                              cfg.panel.c_str());
+            }
             not_found_warned = true;
         } else if (sel.status == SelectStatus::NotMatchedYet) {
             if (last_select != SelectStatus::NotMatchedYet)
@@ -157,6 +198,9 @@ struct App::Impl {
                 subscribed_id = sel.panel->id;
                 log::info("subscribed to panel %s (%dx%d) at %d fps", sel.panel->id.c_str(),
                           sel.panel->width, sel.panel->height, cfg.target_fps);
+                if (frag)
+                    log::info("showing fragment '%s': x=%d y=%d %dx%d", frag->name.c_str(),
+                              frag->x, frag->y, frag->width, frag->height);
                 if (cfg.candidate_pick > 0)
                     glassout->send_text(glassout::make_candidate_pick(subscribed_id, cfg.candidate_pick));
             }
@@ -181,16 +225,17 @@ struct App::Impl {
     }
 
     void process_frame(const glassout::Frame& f) {
+        std::optional<Crop> crop;
         {
             std::lock_guard lock(mu);
             if (f.panel_id != subscribed_id) return;
+            crop = active_crop;
         }
         const auto img = jpeg::decode(f.jpeg);
         if (!img) {
             log::verbose("GlassOut: could not decode frame %u", f.frame_number);
             return;
         }
-        std::optional<Crop> crop = cfg.crop;
         if (crop) {
             if (const auto err = validate_crop(*crop, img->w, img->h)) {
                 std::lock_guard lock(mu);

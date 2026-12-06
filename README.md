@@ -39,16 +39,19 @@ the X-Plane plugin; only one of the two can use the display at a time).
 
 1. Copy `msfs-dcdu.ini.example` to `msfs-dcdu.ini` next to `msfs-dcdu.exe`.
 2. Set `[esp] host` to the display's IP address.
-3. Start GlassOut and load a flight in the Fenix. Run `msfs-dcdu.exe`. It logs every panel
-   GlassOut offers, for example:
+3. Start GlassOut and load a flight in the Fenix. GlassOut's `dcdu` panel holds both DCDUs
+   (captain's on top), so in GlassOut make a **fragment** of the captain's half and name it,
+   for example `CPT DCDU`.
+4. Put that name into `[glassout] panel` and run `msfs-dcdu.exe`. It logs every fragment
+   and panel GlassOut offers, for example:
    ```
-   GlassOut panels (5):
-     id=...  name="..."  512x384
+   GlassOut fragments (1):
+     name="CPT DCDU"  panel=dcdu  x=1 y=0  508x343  (active profile)
    ```
-   Put the DCDU's id (or part of its name) into `[glassout] panel` and restart.
-   With the Fenix the panel is `dcdu` (512×680) and holds both DCDUs, captain's on top.
-   For the captain's DCDU only, also set `[image] crop = 1, 0, 508, 343`.
-4. Check each button in the cockpit. If the page or message buttons go the wrong way, swap
+   A fragment name wins over panel names and brings its own crop. Without a fragment, use
+   `panel = dcdu` and `[image] crop = 1, 0, 508, 343`. If you change the fragment in GlassOut,
+   restart the bridge to pick it up.
+5. Check each button in the cockpit. If the page or message buttons go the wrong way, swap
    the `lvar` lines of `[button.0]`/`[button.1]` or `[button.6]`/`[button.7]`.
 
 All settings are documented in [`msfs-dcdu.ini.example`](msfs-dcdu.ini.example).

@@ -23,4 +23,10 @@ struct Selection {
 // (case-insensitive).
 Selection select_panel(const std::vector<glassout::Panel>& panels, std::string_view wanted);
 
+// The GlassOut fragment named |wanted| (whole name, case-insensitive), preferring one in the
+// active profile; otherwise the first. Null if none. Points into the given vector.
+const glassout::Fragment* find_fragment(const std::vector<glassout::Fragment>& fragments,
+                                        std::string_view wanted,
+                                        std::string_view active_profile_id);
+
 }  // namespace dcdu
